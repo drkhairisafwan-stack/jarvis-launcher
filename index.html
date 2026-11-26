@@ -2,67 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JARVIS Launcher</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
-  :root { --bg:#0b0f14; --fg:#e8eef4; --muted:#6b7d8d; --accent:#00d4ff; --accent-dim:#00d4ff33; --card:#111a22; --line:#1e2d3d; }
-  @media (prefers-color-scheme: light) { :root { --bg:#f0f5fa; --fg:#0b1520; --muted:#4a5a6a; --accent:#0066cc; --accent-dim:#0066cc22; --card:#fff; --line:#d0dce8; } }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, sans-serif; padding:24px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:32px; max-width:420px; width:100%; text-align:center; box-shadow:0 8px 32px rgba(0,0,0,0.3); }
-  h1 { margin:0 0 8px; font-size:28px; letter-spacing:0.5px; }
-  .subtitle { color:var(--muted); margin-bottom:24px; font-size:15px; }
-  .status { display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px; background:var(--accent-dim); color:var(--accent); font-size:13px; font-weight:600; margin-bottom:24px; }
-  .status::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); animation:pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
-  .btn { display:block; width:100%; padding:16px 24px; font-size:17px; font-weight:600; color:var(--bg); background:var(--accent); border:none; border-radius:12px; text-decoration:none; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; }
-  .btn:active { transform:scale(0.98); }
-  .btn:focus-visible { outline:3px solid var(--accent-dim); outline-offset:2px; }
-  .note { margin-top:20px; font-size:13px; color:var(--muted); }
-  .note code { background:var(--accent-dim); padding:2px 6px; border-radius:4px; font-size:12px; }
-  .qr { margin:20px auto 0; max-width:180px; }
+  :root { --bg:#0b0f14; --fg:#e8eef4; --muted:#6b7d8d; --accent:#00d4ff; --card:#111a22; --line:#1e2d3d; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f0f5fa; --fg:#0b1520; --muted:#4a5a6a; --accent:#0066cc; --card:#fff; --line:#d0dce8; } }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,sans-serif; padding:24px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 24px; max-width:400px; width:100%; text-align:center; }
+  h1 { font-size:26px; letter-spacing:1px; margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:20px; }
+  .btn { display:block; width:100%; padding:16px; font-size:17px; font-weight:600; color:var(--bg); background:var(--accent); border:none; border-radius:12px; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .btn:active { transform:scale(0.97); }
+  .btn.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); margin-top:10px; }
+  .btn:disabled { opacity:0.5; }
+  .note { margin-top:16px; font-size:12px; color:var(--muted); line-height:1.6; }
+  .note code { background:var(--card); padding:2px 5px; border-radius:4px; border:1px solid var(--line); }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .dot.green { background:#0f0; box-shadow:0 0 6px #0f0; }
+  .dot.red { background:#f44; box-shadow:0 0 6px #f44; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>JARVIS</h1>
-  <p class="subtitle">Private dashboard via Tailscale</p>
-  <div class="status" id="status">Checking tailnet…</div>
-  <a class="btn" id="openBtn" href="#" aria-label="Open JARVIS">Open JARVIS</a>
-  <p class="note">Only works when your device is on the same Tailscale network (tailnet).<br>Your Mac: <code id="macIp">—</code></p>
-  <img class="qr" id="qr" alt="QR code for JARVIS URL">
+  <h1>J.A.R.V.I.S.</h1>
+  <p class="sub">Private tunnel to your Mac</p>
+  <a class="btn" href="http://100.99.66.106:8765/">Open JARVIS</a>
+  <button class="btn secondary" id="retryBtn">Retry if asleep</button>
+  <p class="note" id="note">
+    <span class="dot red"></span>Requires Tailscale on. Mac must be awake.<br>
+    If on home Wi-Fi and Mac is asleep, tap <b>Retry</b> — it wakes on network access.<br>
+    Otherwise, wake the Mac first.
+  </p>
 </div>
 <script>
-const TAILSCALE_IP = '100.99.66.106';
-const PORT = 8765;
-const BASE = `http://${TAILSCALE_IP}:${PORT}`;
-
-document.getElementById('macIp').textContent = TAILSCALE_IP;
-document.getElementById('openBtn').href = BASE;
-document.getElementById('qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(BASE)}`;
-
-async function check() {
-  const btn = document.getElementById('openBtn');
-  const status = document.getElementById('status');
-  try {
-    const r = await fetch(BASE + '/health', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(3000) });
-    if (r.ok || r.status === 404) {
-      status.textContent = 'JARVIS online';
-      status.style.background = 'rgba(0,212,255,0.15)';
-      status.style.color = '#00d4ff';
-      btn.style.opacity = '1';
-      btn.style.pointerEvents = 'auto';
-      return;
-    }
-  } catch {}
-  status.textContent = 'JARVIS unreachable — is the Mac on Tailscale?';
-  status.style.background = 'rgba(255,100,0,0.15)';
-  status.style.color = '#ff8800';
-  btn.style.opacity = '0.5';
-  btn.style.pointerEvents = 'none';
-}
-check();
-setInterval(check, 30000);
+const BASE = 'http://100.99.66.106:8765';
+const btn = document.getElementById('retryBtn');
+const note = document.getElementById('note');
+// All strings below are static — no user input — so innerHTML is safe here.
+btn.addEventListener('click', async () => {
+  btn.textContent = 'Waking…';
+  btn.disabled = true;
+  note.innerHTML = '<span class="dot red"></span>Trying to reach the Mac…';
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      const r = await fetch(BASE + '/health', { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (r.ok || r.status === 404) {
+        note.innerHTML = '<span class="dot green"></span>JARVIS is awake. Opening…';
+        setTimeout(() => { window.location.href = BASE + '/'; }, 600);
+        return;
+      }
+    } catch {}
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  btn.textContent = 'Retry if asleep';
+  btn.disabled = false;
+  note.innerHTML = '<span class="dot red"></span>Still unreachable. Wake the Mac manually, then tap Open JARVIS.<br><br>On home Wi-Fi? The Mac should wake on network access — try again in 10 seconds.';
+});
 </script>
 </body>
 </html>
